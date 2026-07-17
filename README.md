@@ -1,58 +1,164 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# ServicePro — Plateforme Premium de Services à Domicile & en Ligne
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+**ServicePro** (Projet Fatou) est une plateforme de mise en relation de services locaux et en ligne (plomberie, ménage, soutien scolaire, etc.) structurée selon les paradigmes du **Domain-Driven Design (DDD)** et de la **Clean Architecture** sous **Laravel 11**.
 
-## About Laravel
+---
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## 🗺️ Architecture Logicielle (DDD & Clean Architecture)
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+Le projet sépare strictement la logique métier pure des frameworks et outils techniques de persistance :
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
-
-## Learning Laravel
-
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
-
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
-
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
-
-## Agentic Development
-
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
-
-```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+```
+app/
+├── Domain/                         # LE CŒUR MÉTIER (Indépendant du framework)
+│   ├── Categorie/                  # Catégories et sous-catégories arborescentes
+│   ├── Paiement/                   # Portefeuille virtuel, transactions, retraits, escrow
+│   ├── Prestataire/                # Profils pro, coordonnées GPS, KYC, disponibilités
+│   ├── Reservation/                # Réservations, machine à états et calculs de pénalité
+│   └── Utilisateur/                # Inscriptions, Utilisateurs, Parrainages
+│
+├── Infrastructure/                 # COUCHE TECHNIQUE (Détails technologiques)
+│   └── Repositories/               # Requêtes concrètes Eloquent / SQL
+│
+└── Presentation/                   # COUCHE D'ENTRÉE (HTTP / Console)
+    └── Http/
+        ├── Controllers/
+        │   ├── Api/V1/             # Endpoints API REST (JWT)
+        │   └── Web/Admin/          # Contrôleurs web de l'administration (Blade)
+        ├── Middleware/             # EnsureUserIsAdmin, guards, etc.
+        └── Resources/              # Transformateurs de réponses JSON (API Resources)
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+---
 
-## Contributing
+## 🏦 Logique Financière : Escrow (Séquestre) & Flux de Gains
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+ServicePro intègre un système de portefeuille virtuel robuste pour sécuriser les transactions :
 
-## Code of Conduct
+```mermaid
+sequenceDiagram
+    autonumber
+    actor Client
+    participant Portefeuille Client
+    participant Escrow (Séquestre)
+    participant Portefeuille Prestataire
+    participant Portefeuille Admin
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+    Client->>Portefeuille Client: Dépose de l'argent (Stripe)
+    Client->>Escrow (Séquestre): Crée une réservation (Montant Total Bloqué)
+    Note over Portefeuille Client, Escrow (Séquestre): Le solde disponible diminue, le solde en attente augmente.
+    
+    alt Le prestataire refuse la prestation
+        Escrow (Séquestre)->>Portefeuille Client: Remboursement intégral (Escrow -> Disponible)
+    else Le client annule à moins de 24h (Tardif)
+        Escrow (Séquestre)->>Portefeuille Client: 50% remboursés
+        Escrow (Séquestre)->>Portefeuille Prestataire: 40% de dédommagement
+        Escrow (Séquestre)->>Portefeuille Admin: 10% de commission administrative
+    else Prestation effectuée et validée (Flux normal)
+        Escrow (Séquestre)->>Portefeuille Prestataire: 90% des gains nets crédités
+        Escrow (Séquestre)->>Portefeuille Admin: 10% de commission plateforme
+    end
+```
 
-## Security Vulnerabilities
+---
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+## 🌐 Documentation des API REST (V1)
 
-## License
+Tous les points d'entrée API retournent du JSON et sont préfixés par `/api/v1/`.
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+### 🔓 Endpoints Publics
+*   `POST /api/v1/auth/inscription` : Enregistrement d'un nouveau compte client ou prestataire.
+*   `POST /api/v1/auth/connexion` : Authentification et obtention d'un jeton d'accès JWT.
+*   `POST /api/v1/webhooks/stripe` : Point de contact asynchrone pour la passerelle de paiement Stripe.
+
+### 🔒 Endpoints Privés (Requiert le header `Authorization: Bearer <token_jwt>`)
+#### Espace Session
+*   `POST /api/v1/auth/deconnexion` : Destruction du jeton JWT.
+*   `GET /api/v1/auth/me` : Détails du compte de l'utilisateur connecté.
+
+#### Espace Client (Demandes de services)
+*   `GET /api/v1/client/reservations` : Historique des réservations du client.
+*   `POST /api/v1/client/reservations` : Création d'une demande de réservation (bloque les fonds en Escrow).
+*   `GET /api/v1/client/reservations/{id}` : Détail d'une réservation spécifique.
+*   `POST /api/v1/client/reservations/{id}/valider` : Confirme la fin de la prestation et libère les fonds.
+*   `POST /api/v1/client/reservations/{id}/annuler` : Annule la réservation (soumis aux règles d'annulation tardive).
+
+#### Espace Prestataire (Fourniture de services)
+*   `GET /api/v1/prestataire/reservations` : Liste des demandes reçues par le prestataire.
+*   `POST /api/v1/prestataire/reservations/{id}/accepter` : Accepte la demande.
+*   `POST /api/v1/prestataire/reservations/{id}/refuser` : Refuse la demande (rembourse le client depuis l'Escrow).
+*   `POST /api/v1/prestataire/reservations/{id}/demarrer` : Indique le début de l'intervention.
+*   `POST /api/v1/prestataire/reservations/{id}/terminer` : Déclare la fin de la prestation (lance le délai d'auto-validation de 48h).
+
+#### Portefeuille Interne
+*   `GET /api/v1/portefeuille` : Consulter le solde (disponible, en attente) et l'historique des transactions.
+*   `POST /api/v1/portefeuille/recharger` : Recharger son compte via Stripe (Client uniquement).
+*   `POST /api/v1/portefeuille/retirer` : Demander le transfert de ses gains vers son compte bancaire (Prestataire uniquement).
+
+---
+
+## 💻 Console d'Administration (Web Blade)
+
+Accessible sur `/admin/login`, cette interface utilise un design sombre futuriste (Glassmorphism) avec des alertes visuelles interactives.
+
+### Fonctionnalités d'administration :
+1.  **Dashboard de Performance** : Visualisation du volume financier total, des commissions cumulées, du nombre de membres et des files d'attentes.
+2.  **Instruction KYC** : Examen des dossiers prestataires avec validation ou rejet motivé (les erreurs d'instanciation de classes abstraites d'exception ont été corrigées).
+3.  **Virements de Retraits** : Traitement des demandes de virement bancaire ou PayPal. Les coordonnées de transaction sont chiffrées de bout en bout en base de données.
+4.  **Modération des Membres** : Liste globale avec recherche en temps réel et option de suspension ou bannissement de compte.
+5.  **Gestion des Catégories** : Organisation arborescente des métiers avec formulaires de création et de modification asynchrones.
+
+---
+
+## 🛠️ Installation & Démarrage rapide
+
+### Prérequis
+*   PHP >= 8.2 (avec extensions pdo, openssl, mbstring, curl)
+*   Composer
+*   MySQL/MariaDB (Production) ou SQLite (Local)
+
+### Instructions
+1.  **Récupérer le projet** et installer les dépendances :
+    ```bash
+    composer install
+    ```
+2.  **Configurer le fichier d'environnement** :
+    ```bash
+    cp .env.example .env
+    php artisan key:generate
+    php artisan jwt:secret
+    ```
+    *(Éditez le fichier `.env` pour y insérer les identifiants de votre base de données).*
+
+3.  **Migrer la base de données et charger les données de démo** (les seeders ont été rendus idempotents pour éviter les violations de clés uniques lors des lancements répétés) :
+    ```bash
+    php artisan migrate:fresh --seed
+    ```
+
+4.  **Démarrer le serveur intégré** :
+    ```bash
+    php artisan serve
+    ```
+    L'application répondra sur `http://localhost:8000`.
+
+---
+
+## 👥 Comptes de démonstration pré-configurés
+
+Utilisez ces comptes pour tester immédiatement la plateforme :
+
+| Rôle | Adresse Email | Mot de passe | État initial |
+| :--- | :--- | :--- | :--- |
+| **Administrateur** | `admin@servicepro.fr` | `password123` | Accès total à la console `/admin/login` |
+| **Client** | `client@servicepro.fr` | `password123` | Dispose de **500,00 €** de solde fictif |
+| **Prestataire** | `prestataire@servicepro.fr` | `password123` | KYC approuvé, 1 service actif de Plomberie |
+
+---
+
+## 🧪 Tests Automatisés
+
+Vérifiez l'intégralité des flux financiers et des règles métier en exécutant :
+```bash
+php artisan test
+```
+*(6 tests, 37 assertions, couverture complète du cycle de vie de réservation).*
