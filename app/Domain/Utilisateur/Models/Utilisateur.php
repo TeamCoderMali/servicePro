@@ -238,6 +238,16 @@ class Utilisateur extends Authenticatable implements JWTSubject
     }
 
     /**
+     * Obtient les services proposés par cet utilisateur en tant que Prestataire.
+     *
+     * @return HasMany Relation Eloquent HasMany
+     */
+    public function services(): HasMany
+    {
+        return $this->hasMany(\App\Domain\Service\Models\Service::class, 'prestataire_id');
+    }
+
+    /**
      * Obtient le parrain de cet utilisateur.
      * Un utilisateur peut être parrainé par un autre utilisateur.
      *

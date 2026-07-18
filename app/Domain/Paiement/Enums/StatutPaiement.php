@@ -55,6 +55,7 @@ enum StatutPaiement: string
             self::REMBOURSE               => 'Remboursé',
             self::PARTIELLEMENT_REMBOURSE => 'Partiellement remboursé',
             self::CONTESTE                => 'Contesté',
+            self::CONFIRMEE => 'Confirmé',
         };
     }
 
